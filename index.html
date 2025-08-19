@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Family Meal Planner & Grocery List</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 900px;
+        }
+        .card {
+            background-color: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .btn-primary {
+            transition: transform 0.2s ease-in-out;
+        }
+        .btn-primary:hover {
+            transform: scale(1.02);
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="container mx-auto p-6 bg-white rounded-3xl shadow-2xl flex flex-col md:flex-row gap-8">
+        <!-- Controls and Generation Section -->
+        <div class="md:w-1/3 p-6 bg-gray-50 rounded-2xl">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6">Meal Planner</h1>
+            <p class="text-gray-600 mb-6">Set your preferences and generate a weekly meal plan and grocery list.</p>
+
+            <div class="mb-4">
+                <label for="numMeals" class="block text-sm font-medium text-gray-700 mb-1">Number of Meals</label>
+                <input type="number" id="numMeals" value="7" min="1" max="14" class="w-full rounded-lg border border-gray-300 p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Tag Constraints</label>
+                <div id="tagConstraintsContainer" class="space-y-2">
+                    <!-- Tag options will be dynamically loaded here -->
+                    <p class="text-xs text-gray-500">Loading tags...</p>
+                </div>
+            </div>
+            
+            <button id="generateBtn" class="w-full btn-primary bg-blue-600 text-white font-semibold py-3 px-6 rounded-xl shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">Generate Plan</button>
+        </div>
+
+        <!-- Results Display Section -->
+        <div class="md:w-2/3 p-6 bg-gray-50 rounded-2xl">
+            <div id="loadingIndicator" class="hidden text-center text-gray-500">
+                <svg class="animate-spin h-8 w-8 text-blue-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="mt-2">Generating your plan...</p>
+            </div>
+
+            <div id="results" class="hidden">
+                <div id="mealPlanSection" class="mb-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-2xl font-semibold text-gray-800">Weekly Meal Plan</h2>
+                        <button id="regenerateBtn" class="bg-yellow-500 text-white text-sm font-semibold py-2 px-4 rounded-xl shadow-md hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-opacity-50">
+                            Regenerate Unselected
+                        </button>
+                    </div>
+                    <ul id="mealList" class="space-y-4">
+                        <!-- Meal items will be injected here -->
+                    </ul>
+                </div>
+
+                <div id="groceryListSection">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4">Grocery List</h2>
+                    <div class="max-h-64 overflow-y-auto pr-2">
+                        <ul id="groceryList" class="list-disc list-inside space-y-1 text-gray-700">
+                            <!-- Grocery items will be injected here -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div id="infoMessage" class="text-center text-gray-500">
+                <p>Click "Generate Plan" to begin.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', initApp);
+
+        let currentMealsData = [];
+        let currentEssentialsData = [];
+        let currentDepartmentMap = {};
+        let currentMealPlan = [];
+
+        const CATEGORY_ORDER = ['dairy', 'produce', 'meat', 'deli', 'frozen', 'house products', 'snacks', 'other'];
+
+        async function initApp() {
+            currentMealsData = await fetchJSON('meals.json');
+            currentEssentialsData = await fetchJSON('grocery_essentials.json');
+            currentDepartmentMap = await fetchJSON('departments.json');
+            
+            if (currentMealsData && currentEssentialsData && currentDepartmentMap) {
+                populateTagOptions(currentMealsData);
+                document.getElementById('generateBtn').addEventListener('click', handleInitialGenerate);
+                document.getElementById('regenerateBtn').addEventListener('click', handleRegenerate);
+            } else {
+                showMessage("Could not load data files. Please ensure meals.json, grocery_essentials.json, and departments.json are available.", true);
+            }
+        }
+
+        async function fetchJSON(url) {
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return await response.json();
+            } catch (e) {
+                console.error("Error fetching data:", e);
+                return null;
+            }
+        }
+
+        function showMessage(message, isError = false) {
+            const infoDiv = document.getElementById('infoMessage');
+            infoDiv.textContent = message;
+            infoDiv.classList.remove('hidden', 'text-gray-500', 'text-red-500');
+            infoDiv.classList.add(isError ? 'text-red-500' : 'text-gray-500');
+        }
+
+        function populateTagOptions(meals) {
+            const tagsContainer = document.getElementById('tagConstraintsContainer');
+            tagsContainer.innerHTML = '';
+            
+            const allTags = new Set();
+            meals.forEach(meal => {
+                if (meal.tags) {
+                    meal.tags.forEach(tag => allTags.add(tag.toLowerCase()));
+                }
+            });
+            
+            const sortedTags = Array.from(allTags).sort();
+            
+            sortedTags.forEach(tag => {
+                const tagRow = document.createElement('div');
+                tagRow.className = 'flex items-center justify-between';
+                
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'text-sm text-gray-700 font-medium capitalize';
+                labelSpan.textContent = tag.replace('-', ' ');
+                
+                const select = document.createElement('select');
+                select.id = `tag-${tag}`;
+                select.className = 'px-2 py-1 rounded-lg border border-gray-300 text-sm';
+                
+                for (let i = 0; i <= 5; i++) {
+                    const option = document.createElement('option');
+                    option.value = i;
+                    option.textContent = i;
+                    select.appendChild(option);
+                }
+                
+                tagRow.appendChild(labelSpan);
+                tagRow.appendChild(select);
+                tagsContainer.appendChild(tagRow);
+            });
+        }
+
+        function getTagConstraints() {
+            let tagConstraints = {};
+            document.querySelectorAll('#tagConstraintsContainer select').forEach(select => {
+                const tag = select.id.replace('tag-', '');
+                const count = parseInt(select.value, 10);
+                if (count > 0) {
+                    tagConstraints[tag] = count;
+                }
+            });
+            return tagConstraints;
+        }
+
+        function generateCorePlan(availableMeals, numToGenerate, tagConstraints, initialPlan = []) {
+            const plan = [...initialPlan];
+            const usedMeals = new Set(initialPlan.map(m => m.name));
+            const usedTags = {};
+            initialPlan.forEach(meal => {
+                if (meal.tags) {
+                    meal.tags.forEach(tag => {
+                        const lowerTag = tag.toLowerCase();
+                        usedTags[lowerTag] = (usedTags[lowerTag] || 0) + 1;
+                    });
+                }
+            });
+
+            for (let i = 0; i < numToGenerate; i++) {
+                const eligibleMeals = availableMeals.filter(meal => {
+                    if (usedMeals.has(meal.name)) {
+                        return false;
+                    }
+                    let passesConstraints = true;
+                    if (meal.tags) {
+                        for (const tag of meal.tags) {
+                            const lowerTag = tag.toLowerCase();
+                            if (tagConstraints[lowerTag] !== undefined) {
+                                if ((usedTags[lowerTag] || 0) >= tagConstraints[lowerTag]) {
+                                    passesConstraints = false;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    return passesConstraints;
+                });
+
+                if (eligibleMeals.length === 0) {
+                    return null; // Indicates failure to generate a full plan
+                }
+
+                const selectedMeal = eligibleMeals[Math.floor(Math.random() * eligibleMeals.length)];
+                plan.push(selectedMeal);
+                usedMeals.add(selectedMeal.name);
+                if (selectedMeal.tags) {
+                    for (const tag of selectedMeal.tags) {
+                        const lowerTag = tag.toLowerCase();
+                        usedTags[lowerTag] = (usedTags[lowerTag] || 0) + 1;
+                    }
+                }
+            }
+            return plan;
+        }
+
+        async function handleInitialGenerate() {
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const resultsDiv = document.getElementById('results');
+            const infoDiv = document.getElementById('infoMessage');
+
+            loadingIndicator.classList.remove('hidden');
+            resultsDiv.classList.add('hidden');
+            infoDiv.classList.add('hidden');
+
+            const numMeals = parseInt(document.getElementById('numMeals').value, 10);
+            const tagConstraints = getTagConstraints();
+            
+            if (numMeals <= 0 || isNaN(numMeals)) {
+                loadingIndicator.classList.add('hidden');
+                showMessage("Please enter a valid number of meals.", true);
+                return;
+            }
+
+            const mealPlan = generateCorePlan(currentMealsData, numMeals, tagConstraints);
+            
+            if (!mealPlan) {
+                loadingIndicator.classList.add('hidden');
+                showMessage("Could not generate a full plan with the given constraints. Try different limits.", true);
+                return;
+            }
+
+            currentMealPlan = mealPlan;
+            displayResults(currentMealPlan);
+
+            loadingIndicator.classList.add('hidden');
+            resultsDiv.classList.remove('hidden');
+        }
+
+        function handleRegenerate() {
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            loadingIndicator.classList.remove('hidden');
+
+            const keptMeals = [];
+            document.querySelectorAll('#mealList input[type="checkbox"]:checked').forEach(checkbox => {
+                const mealIndex = parseInt(checkbox.value, 10);
+                keptMeals.push(currentMealPlan[mealIndex]);
+            });
+
+            const numMealsToGenerate = currentMealPlan.length - keptMeals.length;
+
+            if (numMealsToGenerate === 0) {
+                loadingIndicator.classList.add('hidden');
+                showMessage("All meals are selected. Nothing to regenerate.", true);
+                return;
+            }
+
+            const tagConstraints = getTagConstraints();
+            const regeneratedPlan = generateCorePlan(
+                currentMealsData.filter(m => !keptMeals.some(kept => kept.name === m.name)), 
+                numMealsToGenerate, 
+                tagConstraints, 
+                keptMeals
+            );
+
+            if (!regeneratedPlan) {
+                loadingIndicator.classList.add('hidden');
+                showMessage("Could not find new meals that satisfy the constraints. Try deselecting a meal.", true);
+                return;
+            }
+
+            currentMealPlan = regeneratedPlan;
+            displayResults(currentMealPlan);
+
+            loadingIndicator.classList.add('hidden');
+        }
+
+        function displayResults(mealPlan) {
+            const mealListEl = document.getElementById('mealList');
+            const groceryListEl = document.getElementById('groceryList');
+
+            mealListEl.innerHTML = '';
+            groceryListEl.innerHTML = '';
+
+            // Display meals with checkboxes
+            mealPlan.forEach((meal, index) => {
+                const listItem = document.createElement('li');
+                listItem.className = 'bg-gray-100 p-4 rounded-xl flex items-center justify-between';
+                
+                const mealInfo = document.createElement('div');
+                mealInfo.className = 'flex items-center gap-3';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.value = index;
+                checkbox.className = 'h-5 w-5 text-blue-600 rounded-md border-gray-300 focus:ring-blue-500';
+                mealInfo.appendChild(checkbox);
+                
+                const mealNameSpan = document.createElement('span');
+                mealNameSpan.className = 'font-semibold text-gray-800';
+                mealNameSpan.textContent = `Day ${index + 1}: ${meal.name}`;
+                mealInfo.appendChild(mealNameSpan);
+                
+                const tagsContainer = document.createElement('div');
+                tagsContainer.className = 'flex flex-wrap gap-2';
+                if (meal.tags) {
+                    meal.tags.forEach(tag => {
+                        const tagSpan = document.createElement('span');
+                        tagSpan.className = 'px-3 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded-full';
+                        tagSpan.textContent = tag;
+                        tagsContainer.appendChild(tagSpan);
+                    });
+                }
+                
+                listItem.appendChild(mealInfo);
+                listItem.appendChild(tagsContainer);
+                mealListEl.appendChild(listItem);
+            });
+
+            // Generate and categorize the grocery list
+            const groceryListSet = new Set(currentEssentialsData);
+            mealPlan.forEach(meal => {
+                if (meal.ingredients) {
+                    meal.ingredients.forEach(item => groceryListSet.add(item));
+                }
+                if (meal.sides) {
+                    meal.sides.forEach(item => groceryListSet.add(item));
+                }
+            });
+
+            const categorizedList = {};
+            CATEGORY_ORDER.forEach(category => categorizedList[category] = []);
+
+            Array.from(groceryListSet).forEach(item => {
+                const lowerCaseItem = item.toLowerCase();
+                const category = currentDepartmentMap[lowerCaseItem] || 'other';
+                if (!currentDepartmentMap[lowerCaseItem]) {
+                    console.warn(`Ingredient "${item}" not found in departments.json. Categorized as "other".`);
+                }
+                categorizedList[category].push(item);
+            });
+
+            // Display the sorted grocery list
+            CATEGORY_ORDER.forEach(category => {
+                const items = categorizedList[category].sort();
+                if (items.length > 0) {
+                    const categoryHeader = document.createElement('h3');
+                    categoryHeader.className = 'font-semibold text-gray-700 text-lg mt-4 mb-2 capitalize';
+                    categoryHeader.textContent = category;
+                    groceryListEl.appendChild(categoryHeader);
+
+                    items.forEach(item => {
+                        const listItem = document.createElement('li');
+                        listItem.className = 'text-sm text-gray-700 list-disc list-inside';
+                        listItem.textContent = item;
+                        groceryListEl.appendChild(listItem);
+                    });
+                }
+            });
+        }
+    </script>
+</body>
+</html>

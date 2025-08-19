@@ -1,0 +1,73 @@
+[
+    {
+        "name": "Chicken and Broccoli Stir-fry",
+        "ingredients": ["chicken breast", "broccoli", "soy sauce", "ginger", "garlic", "sesame oil", "rice"],
+        "sides": ["steamed rice", "noodles"],
+        "tags": ["chicken", "asian", "quick"]
+    },
+    {
+        "name": "Slow-Cooker Beef Stew",
+        "ingredients": ["beef chuck", "potatoes", "carrots", "onions", "beef broth", "thyme"],
+        "sides": ["crusty bread", "salad"],
+        "tags": ["beef", "slow-cooker", "comfort-food"]
+    },
+    {
+        "name": "Lemon Herb Baked Salmon",
+        "ingredients": ["salmon fillet", "lemon", "dill", "parsley", "olive oil", "asparagus"],
+        "sides": ["quinoa", "roasted vegetables"],
+        "tags": ["fish", "quick", "healthy"]
+    },
+    {
+        "name": "Spaghetti Bolognese",
+        "ingredients": ["ground beef", "spaghetti", "tomato paste", "onions", "garlic", "oregano"],
+        "sides": ["garlic bread", "side salad"],
+        "tags": ["beef", "pasta", "comfort-food"]
+    },
+    {
+        "name": "Taco Night",
+        "ingredients": ["ground beef", "taco shells", "lettuce", "tomatoes", "cheese", "sour cream"],
+        "sides": ["salsa", "guacamole"],
+        "tags": ["beef", "mexican", "quick"]
+    },
+    {
+        "name": "Chicken Noodle Soup",
+        "ingredients": ["chicken breast", "chicken broth", "egg noodles", "carrots", "celery", "onions"],
+        "sides": ["crusty bread"],
+        "tags": ["chicken", "soup", "comfort-food"]
+    },
+    {
+        "name": "Shepherd's Pie",
+        "ingredients": ["ground lamb", "mashed potatoes", "peas", "carrots", "onions", "gravy"],
+        "sides": ["crusty bread", "corn"],
+        "tags": ["lamb", "comfort-food"]
+    },
+    {
+        "name": "Chicken Alfredo Pasta",
+        "ingredients": ["chicken breast", "fettuccine", "heavy cream", "parmesan cheese", "garlic", "butter"],
+        "sides": ["side salad"],
+        "tags": ["chicken", "pasta", "rich"]
+    },
+    {
+        "name": "Mushroom Risotto",
+        "ingredients": ["arborio rice", "mushrooms", "vegetable broth", "parmesan cheese", "white wine", "onions"],
+        "sides": ["vegetarian", "italian"]
+    },
+    {
+        "name": "Lentil Soup",
+        "ingredients": ["lentils", "vegetable broth", "carrots", "celery", "onions", "garlic"],
+        "sides": ["crusty bread"],
+        "tags": ["vegetarian", "soup"]
+    },
+    {
+        "name": "Slow-Cooker Pulled Pork",
+        "ingredients": ["pork shoulder", "bbq sauce", "onions", "buns"],
+        "sides": ["coleslaw", "fries"],
+        "tags": ["pork", "slow-cooker"]
+    },
+    {
+        "name": "Chicken Tikka Masala",
+        "ingredients": ["chicken breast", "yogurt", "garam masala", "ginger", "garlic", "tomato puree", "cream", "basmati rice"],
+        "sides": ["naan bread", "basmati rice"],
+        "tags": ["chicken", "indian", "spicy"]
+    }
+]
